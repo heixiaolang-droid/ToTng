@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>转码之路 - 资深程序员的指引</title>
+    
+    <!-- 引入 Tailwind CSS 用于样式 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 Babel 用于解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 解决移动端点击延迟 -->
+    <style>
+        * { touch-action: manipulation; }
+        /* 自定义滚动条样式 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <!-- React 应用逻辑 -->
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useRef } from 'https://esm.sh/react@18.2.0';
+        import { createRoot } from 'https://esm.sh/react-dom@18.2.0/client';
+        // 从 CDN 引入图标库
+        import { 
+          BookOpen, 
+          Code, 
+          Cpu, 
+          Database, 
+          GitBranch, 
+          Terminal, 
+          CheckCircle, 
+          Lock, 
+          Unlock, 
+          Award, 
+          MessageSquare, 
+          Book,
+          ChevronRight,
+          User,
+          Star
+        } from 'https://esm.sh/lucide-react@0.292.0';
+
+        // --- 数据配置区：30年老程序员的私房课单 ---
+
+        const LEARNING_PATH = [
+          {
+            id: 1,
+            title: "阶段一：计算机科学通识",
+            subtitle: "不要急着写代码，先搞懂计算机是什么",
+            icon: <Cpu size={24} />,
+            desc: "很多转码的同学直接学Python语法，结果连内存和硬盘的区别都搞不清。这一步是地基。",
+            details: [
+              "二进制与信息的表示",
+              "计算机基本组成 (冯·诺依曼架构)",
+              "算法思维基础",
+              "Linux 基础命令行操作"
+            ],
+            books: [
+              { name: "CS50: Introduction to Computer Science", author: "David J. Malan", link: "https://cs50.harvard.edu/x/", type: "Course" },
+              { name: "编码：隐匿在计算机软硬件背后的语言", author: "Charles Petzold", link: "https://www.google.com/search?q=编码+隐匿在计算机软硬件背后的语言+pdf", type: "Book" }
+            ],
+            quiz: {
+              question: "在计算机中，所有的数据最终都是以什么形式存储的？",
+              options: ["英文单词", "十进制数字", "二进制 (0和1)", "量子态"],
+              answer: 2, 
+              explanation: "没错！这是计算机世界的原点。0和1构成了你看到的一切。"
+            }
+          },
+          {
+            id: 2,
+            title: "阶段二：掌握一门主力语言",
+            subtitle: "Python 或 Java，选一个练到极致",
+            icon: <Code size={24} />,
+            desc: "新手推荐Python上手，想进大厂后端推荐Java。关键不是语法，而是通过语言理解编程逻辑（变量、循环、函数、对象）。",
+            details: [
+              "基本语法与控制流",
+              "面向对象编程 (OOP) 思想",
+              "模块化与包管理",
+              "基础IO操作"
+            ],
+            books: [
+              { name: "Python编程：从入门到实践", author: "Eric Matthes", link: "https://www.google.com/search?q=Python编程从入门到实践+pdf", type: "Book" },
+              { name: "Java核心技术 (Core Java)", author: "Cay S. Horstmann", link: "https://www.google.com/search?q=Java核心技术+卷I+pdf", type: "Book" }
+            ],
+            quiz: {
+              question: "面向对象编程(OOP)的三大特性不包括以下哪一个？",
+              options: ["封装", "继承", "多态", "编译"],
+              answer: 3,
+              explanation: "编译是将代码转换为机器语言的过程，不是OOP的设计特性。"
+            }
+          },
+          {
+            id: 3,
+            title: "阶段三：数据结构与算法",
+            subtitle: "这是区分'码农'和'工程师'的分水岭",
+            icon: <GitBranch size={24} />,
+            desc: "这是面试必考，也是决定你写出代码效率的关键。不要死记硬背，要理解背后的时空复杂度。",
+            details: [
+              "时间复杂度与空间复杂度 (Big O)",
+              "数组、链表、栈、队列",
+              "哈希表、树、图",
+              "排序与查找算法"
+            ],
+            books: [
+              { name: "算法导论 (CLRS)", author: "Thomas H. Cormen", link: "https://www.google.com/search?q=算法导论+中文版+pdf", type: "Book" },
+              { name: "算法 (第4版)", author: "Robert Sedgewick", link: "https://algs4.cs.princeton.edu/home/", type: "Book" }
+            ],
+            quiz: {
+              question: "在一个有序数组中查找一个特定数字，最快的方法通常是？",
+              options: ["从头开始遍历", "随机抽查", "二分查找 (Binary Search)", "冒泡排序"],
+              answer: 2,
+              explanation: "二分查找能将时间复杂度降低到 O(log n)，是处理有序数据的神器。"
+            }
+          },
+          {
+            id: 4,
+            title: "阶段四：计算机系统深造",
+            subtitle: "修炼内功，知其然知其所以然",
+            icon: <Terminal size={24} />,
+            desc: "很多半路出家的人卡在瓶颈期，就是因为缺了这一块。操作系统、网络协议，这些东西三十年没变过。",
+            details: [
+              "进程与线程管理",
+              "内存管理与虚拟内存",
+              "计算机网络 (TCP/IP, HTTP)",
+              "数据库原理"
+            ],
+            books: [
+              { name: "深入理解计算机系统 (CSAPP)", author: "Randal E. Bryant", link: "https://csapp.cs.cmu.edu/", type: "Book" },
+              { name: "计算机网络：自顶向下方法", author: "James F. Kurose", link: "https://www.google.com/search?q=计算机网络自顶向下方法+pdf", type: "Book" }
+            ],
+            quiz: {
+              question: "HTTP 协议是建立在哪个传输层协议之上的？",
+              options: ["IP", "TCP", "UDP", "Ethernet"],
+              answer: 1,
+              explanation: "HTTP 需要可靠的传输，所以它依赖于 TCP 协议的三次握手。"
+            }
+          },
+          {
+            id: 5,
+            title: "阶段五：工程化与实战",
+            subtitle: "从写代码到做软件",
+            icon: <Database size={24} />,
+            desc: "学会使用工具。Git版本控制、数据库SQL、Web框架。你需要亲手做一个像样的项目。",
+            details: [
+              "Git 版本控制与协作",
+              "关系型数据库 (MySQL/PostgreSQL)",
+              "Web框架 (Spring Boot / Django / React)",
+              "Docker 容器化基础"
+            ],
+            books: [
+              { name: "Pro Git", author: "Scott Chacon", link: "https://git-scm.com/book/zh/v2", type: "Book" },
+              { name: "代码整洁之道 (Clean Code)", author: "Robert C. Martin", link: "https://www.google.com/search?q=Clean+Code+中文版+pdf", type: "Book" }
+            ],
+            quiz: {
+              question: "Git 中用于将本地修改推送到远程仓库的命令是？",
+              options: ["git pull", "git fetch", "git push", "git commit"],
+              answer: 2,
+              explanation: "Git push 是将你的代码贡献给世界的动作（或者搞挂生产环境，哈哈）。"
+            }
+          },
+          {
+            id: 6,
+            title: "阶段六：求职与职业素养",
+            subtitle: "准备好简历，去接受市场的检验",
+            icon: <Award size={24} />,
+            desc: "技术好不代表能找到好工作。学会写简历，刷LeetCode，以及如何在面试中沟通。",
+            details: [
+              "LeetCode 刷题 (Top 100)",
+              "系统设计 (System Design)",
+              "简历优化 (STAR法则)",
+              "模拟面试"
+            ],
+            books: [
+              { name: "剑指Offer", author: "何海涛", link: "https://www.google.com/search?q=剑指Offer+pdf", type: "Book" },
+              { name: "Cracking the Coding Interview", author: "Gayle Laakmann McDowell", link: "https://www.crackingthecodinginterview.com/", type: "Book" }
+            ],
+            quiz: {
+              question: "STAR法则中，'A' 代表什么？",
+              options: ["Action (行动)", "Ask (提问)", "Answer (回答)", "Algorithm (算法)"],
+              answer: 0,
+              explanation: "Situation(情境), Task(任务), Action(行动), Result(结果)。这是描述项目经验的标准公式。"
+            }
+          }
+        ];
+
+        const MENTOR_CHATS = [
+          { id: 1, q: "我数学不好，能转码吗？", a: "能。除非你搞图形学或AI算法，否则大部分业务代码只需要初中代数逻辑。逻辑思维比微积分重要。" },
+          { id: 2, q: "已经25/30岁了，还来得及吗？", a: "种一棵树最好的时间是十年前，其次是现在。我有35岁转码成功的同事，但你要付出比应届生多倍的努力。" },
+          { id: 3, q: "应该先学什么语言？", a: "别纠结。想快速出活看Python，想进大厂后端稳扎稳打看Java。语言只是工具，重要的是编程思想。" },
+          { id: 4, q: "看视频学还是看书学？", a: "入门看视频（直观），进阶必须看书和文档。只看视频的人，离开教程就不会写代码了。" },
+          { id: 5, q: "总是觉得自己学了忘怎么办？", a: "正常的。因为你没用。不要光看书，去Github找项目抄，去改代码，去报错，去修Bug。Bug是你最好的老师。" }
+        ];
+
+        // --- 组件部分 ---
+
+        function ProgrammerRoadmap() {
+          const [activeTab, setActiveTab] = useState('roadmap');
+          const [currentLevel, setCurrentLevel] = useState(0); // 0 = Phase 1 locked/start
+          const [completedPhases, setCompletedPhases] = useState([]);
+          const [quizModalOpen, setQuizModalOpen] = useState(false);
+          const [currentQuizPhase, setCurrentQuizPhase] = useState(null);
+          const [userExp, setUserExp] = useState(0);
+          const [showNotification, setShowNotification] = useState(false);
+          const [notificationMsg, setNotificationMsg] = useState("");
+
+          // 模拟通知效果
+          const triggerNotification = (msg) => {
+            setNotificationMsg(msg);
+            setShowNotification(true);
+            setTimeout(() => setShowNotification(false), 3000);
+          };
+
+          const handleStartQuiz = (phase) => {
+            setCurrentQuizPhase(phase);
+            setQuizModalOpen(true);
+          };
+
+          const handleQuizSubmit = (isCorrect, explanation) => {
+            if (isCorrect) {
+              if (!completedPhases.includes(currentQuizPhase.id)) {
+                setCompletedPhases([...completedPhases, currentQuizPhase.id]);
+                if (currentLevel < currentQuizPhase.id) {
+                  setCurrentLevel(currentQuizPhase.id);
+                }
+                setUserExp(prev => prev + 100);
+                triggerNotification(`🎉 恭喜！解锁下一阶段。获得 100 EXP！`);
+              } else {
+                triggerNotification(`复习完成！但这题你已经做过了哦。`);
+              }
+              setTimeout(() => setQuizModalOpen(false), 2000);
+            } else {
+              triggerNotification(`❌ 答错了，再复习一下知识点吧！`);
+            }
+          };
+
+          const calculateProgress = () => {
+            return Math.round((completedPhases.length / LEARNING_PATH.length) * 100);
+          };
+
+          return (
+            <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-indigo-100">
+              
+              {/* 顶部导航栏 */}
+              <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+                <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Terminal className="text-indigo-600" size={28} />
+                    <div>
+                      <h1 className="font-bold text-lg leading-tight">转码之路 <span className="text-xs font-normal text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">Ver 3.0</span></h1>
+                      <p className="text-xs text-slate-500">资深程序员的系统化指引</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <div className="hidden md:flex flex-col items-end">
+                      <div className="text-xs font-semibold text-slate-600">学习进度: {calculateProgress()}%</div>
+                      <div className="w-32 h-2 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                        <div 
+                          className="h-full bg-indigo-600 transition-all duration-500"
+                          style={{ width: `${calculateProgress()}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 bg-indigo-50 px-3 py-1 rounded-lg border border-indigo-100">
+                      <Star size={16} className="text-amber-500 fill-amber-500" />
+                      <span className="font-bold text-indigo-900">{userExp} <span className="text-xs font-normal">EXP</span></span>
+                    </div>
+                  </div>
+                </div>
+              </header>
+
+              {/* 主体内容区 */}
+              <main className="max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 md:grid-cols-12 gap-8">
+                
+                {/* 左侧导航 (PC端) / 顶部Tab (移动端) */}
+                <nav className="md:col-span-3 flex md:flex-col gap-2 overflow-x-auto pb-2 md:pb-0 sticky md:top-24 h-fit">
+                  <NavButton 
+                    active={activeTab === 'roadmap'} 
+                    onClick={() => setActiveTab('roadmap')} 
+                    icon={<GitBranch size={18} />} 
+                    label="学习路线" 
+                  />
+                  <NavButton 
+                    active={activeTab === 'books'} 
+                    onClick={() => setActiveTab('books')} 
+                    icon={<BookOpen size={18} />} 
+                    label="经典书架" 
+                  />
+                  <NavButton 
+                    active={activeTab === 'mentor'} 
+                    onClick={() => setActiveTab('mentor')} 
+                    icon={<MessageSquare size={18} />} 
+                    label="老鸟答疑" 
+                  />
+                </nav>
+
+                {/* 右侧内容展示 */}
+                <div className="md:col-span-9 min-h-[500px]">
+                  {activeTab === 'roadmap' && (
+                    <div className="space-y-6">
+                      <div className="bg-indigo-600 text-white p-6 rounded-xl shadow-lg mb-8 relative overflow-hidden">
+                        <div className="relative z-10">
+                          <h2 className="text-2xl font-bold mb-2">欢迎来到编程世界</h2>
+                          <p className="opacity-90 max-w-xl">
+                            我是你的虚拟导师。这不是一条轻松的路，但只要你按照下面的步骤，一步一个脚印，不浮躁，不跳跃，你一定能成为一名合格的工程师。
+                          </p>
+                          <p className="mt-4 text-sm font-mono bg-indigo-800/50 inline-block px-3 py-1 rounded">
+                            Current Goal: {LEARNING_PATH[completedPhases.length]?.title || "全通关！准备面试吧"}
+                          </p>
+                        </div>
+                        <Code className="absolute -right-4 -bottom-4 text-indigo-500 opacity-20" size={150} />
+                      </div>
+
+                      {LEARNING_PATH.map((phase, index) => {
+                        const isLocked = index > completedPhases.length;
+                        const isCompleted = completedPhases.includes(phase.id);
+                        const isCurrent = index === completedPhases.length;
+
+                        return (
+                          <div 
+                            key={phase.id} 
+                            className={`relative border rounded-xl p-6 transition-all duration-300 ${
+                              isLocked 
+                                ? 'bg-slate-50 border-slate-200 opacity-70 grayscale-[0.5]' 
+                                : isCurrent 
+                                  ? 'bg-white border-indigo-500 shadow-md ring-1 ring-indigo-500' 
+                                  : 'bg-white border-slate-200'
+                            }`}
+                          >
+                            {/* 连接线 */}
+                            {index !== LEARNING_PATH.length - 1 && (
+                              <div className="absolute left-8 bottom-0 top-full w-0.5 bg-slate-200 -z-10 h-6"></div>
+                            )}
+
+                            <div className="flex gap-4">
+                              <div className={`
+                                flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center 
+                                ${isCompleted ? 'bg-green-100 text-green-600' : isCurrent ? 'bg-indigo-100 text-indigo-600' : 'bg-slate-200 text-slate-400'}
+                              `}>
+                                {isCompleted ? <CheckCircle size={24} /> : isLocked ? <Lock size={24} /> : phase.icon}
+                              </div>
+
+                              <div className="flex-1">
+                                <div className="flex justify-between items-start mb-2">
+                                  <div>
+                                    <h3 className="text-lg font-bold text-slate-900">{phase.title}</h3>
+                                    <p className="text-sm text-slate-500">{phase.subtitle}</p>
+                                  </div>
+                                  {isCompleted && <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">已完成</span>}
+                                  {isLocked && <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded">未解锁</span>}
+                                </div>
+
+                                {!isLocked && (
+                                  <div className="mt-4 space-y-4">
+                                    <p className="text-slate-700 leading-relaxed">{phase.desc}</p>
+                                    
+                                    <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                                      <h4 className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
+                                        <Book size={14} /> 核心知识点
+                                      </h4>
+                                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                        {phase.details.map((detail, i) => (
+                                          <li key={i} className="text-sm text-slate-600 flex items-center gap-2">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-indigo-400"></div>
+                                            {detail}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+
+                                    <div className="flex justify-end pt-2">
+                                      {isCompleted ? (
+                                        <button 
+                                          onClick={() => handleStartQuiz(phase)}
+                                          className="text-sm text-indigo-600 font-medium hover:text-indigo-800 flex items-center gap-1"
+                                        >
+                                          复习考核 <ChevronRight size={14} />
+                                        </button>
+                                      ) : (
+                                        <button 
+                                          onClick={() => handleStartQuiz(phase)}
+                                          className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-lg font-medium transition-colors shadow-sm flex items-center gap-2"
+                                        >
+                                          {phase.type === 'Course' ? '学习并考核' : '参加阶段考核'} <Unlock size={16} />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {activeTab === 'books' && (
+                    <div className="grid grid-cols-1 gap-6">
+                      <div className="bg-amber-50 border border-amber-200 p-4 rounded-lg mb-4 text-amber-800 text-sm">
+                        <strong>老程序员的忠告：</strong> 书不在多，在于精。这里的每一本书都值得你读三遍以上。第一遍通读，第二遍边读边敲代码，第三遍当工具书查阅。点击书籍可跳转搜索。
+                      </div>
+                      {LEARNING_PATH.map((phase) => (
+                        <div key={phase.id} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                          <h3 className="font-bold text-lg text-slate-800 mb-4 flex items-center gap-2">
+                            <span className="w-1 h-6 bg-indigo-500 rounded-full"></span>
+                            {phase.title}
+                          </h3>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {phase.books.map((book, idx) => (
+                              <a 
+                                key={idx}
+                                href={book.link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="group block bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 p-4 rounded-lg transition-all"
+                              >
+                                <div className="flex items-start gap-3">
+                                  <div className="bg-white p-2 rounded shadow-sm group-hover:shadow text-slate-400 group-hover:text-indigo-500">
+                                    <BookOpen size={20} />
+                                  </div>
+                                  <div>
+                                    <h4 className="font-bold text-slate-900 group-hover:text-indigo-700 leading-tight mb-1">{book.name}</h4>
+                                    <p className="text-xs text-slate-500">作者: {book.author}</p>
+                                    <span className="inline-block mt-2 text-xs px-2 py-0.5 bg-white border border-slate-200 rounded text-slate-400">
+                                      {book.type === 'Book' ? '经典著作' : '在线课程'}
+                                    </span>
+                                  </div>
+                                </div>
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'mentor' && (
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[600px] flex flex-col">
+                      <div className="bg-slate-50 p-4 border-b border-slate-200 flex items-center gap-3">
+                        <div className="w-10 h-10 bg-indigo-600 rounded-full flex items-center justify-center text-white font-bold">
+                          JS
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-slate-900">30年老码农</h3>
+                          <p className="text-xs text-green-600 flex items-center gap-1">
+                            <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> 在线回答中
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex-1 p-6 space-y-6 bg-slate-50/50 overflow-y-auto">
+                         {/* 欢迎语 */}
+                         <div className="flex gap-4">
+                          <div className="w-8 h-8 bg-indigo-600 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs">JS</div>
+                          <div className="bg-white p-4 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-slate-700 max-w-[80%]">
+                            你好！我是这里的虚拟导师。关于转码、职业规划或者心态问题，你可以看看下面大家常问的问题。
+                          </div>
+                        </div>
+
+                        {MENTOR_CHATS.map(chat => (
+                          <div key={chat.id} className="space-y-4">
+                             {/* 用户提问 */}
+                            <div className="flex gap-4 flex-row-reverse">
+                              <div className="w-8 h-8 bg-slate-300 rounded-full flex-shrink-0 flex items-center justify-center text-white">
+                                <User size={16} />
+                              </div>
+                              <div className="bg-indigo-600 text-white p-3 rounded-2xl rounded-tr-none shadow-sm max-w-[80%]">
+                                {chat.q}
+                              </div>
+                            </div>
+
+                            {/* 导师回答 */}
+                            <div className="flex gap-4">
+                              <div className="w-8 h-8 bg-indigo-600 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs">JS</div>
+                              <div className="bg-white p-4 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-slate-700 max-w-[90%]">
+                                {chat.a}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </main>
+
+              {/* 考核 Modal */}
+              {quizModalOpen && currentQuizPhase && (
+                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+                  <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+                    <div className="bg-indigo-600 p-6 text-white">
+                      <h3 className="text-xl font-bold flex items-center gap-2">
+                        <CheckCircle className="text-indigo-200" />
+                        {currentQuizPhase.title} - 考核
+                      </h3>
+                      <p className="text-indigo-100 text-sm mt-1">答对这道题才能证明你准备好了。</p>
+                    </div>
+                    
+                    <div className="p-8">
+                      <h4 className="text-lg font-medium text-slate-800 mb-6">{currentQuizPhase.quiz.question}</h4>
+                      <div className="space-y-3">
+                        {currentQuizPhase.quiz.options.map((option, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => handleQuizSubmit(idx === currentQuizPhase.quiz.answer, currentQuizPhase.quiz.explanation)}
+                            className="w-full text-left p-4 rounded-lg border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition-all font-medium text-slate-600 hover:text-indigo-700"
+                          >
+                            {String.fromCharCode(65 + idx)}. {option}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 p-4 text-center border-t border-slate-100">
+                      <button 
+                        onClick={() => setQuizModalOpen(false)}
+                        className="text-slate-400 hover:text-slate-600 text-sm font-medium"
+                      >
+                        暂时放弃 (Esc)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 消息通知 Toast */}
+              <div className={`fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50 transition-all duration-300 ${showNotification ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0 pointer-events-none'}`}>
+                <div className="bg-slate-800 text-white px-6 py-3 rounded-full shadow-lg flex items-center gap-2">
+                  {notificationMsg.includes("恭喜") ? <Star className="text-yellow-400" size={18} /> : <Unlock className="text-slate-400" size={18} />}
+                  {notificationMsg}
+                </div>
+              </div>
+
+            </div>
+          );
+        }
+
+        function NavButton({ active, onClick, icon, label }) {
+          return (
+            <button
+              onClick={onClick}
+              className={`
+                flex items-center gap-3 px-6 py-4 rounded-xl transition-all duration-200 w-full text-left
+                ${active 
+                  ? 'bg-indigo-600 text-white shadow-md' 
+                  : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                }
+              `}
+            >
+              {icon}
+              <span className="font-medium whitespace-nowrap">{label}</span>
+              {active && <ChevronRight className="ml-auto opacity-50 hidden md:block" size={16} />}
+            </button>
+          );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<ProgrammerRoadmap />);
+    </script>
+</body>
+</html>
